@@ -2,7 +2,7 @@
 <html lang="es" data-theme="light">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Manhwa Studio Pro — Creador de cards</title>
 <meta name="description" content="Crea cards de manhwa con portadas de AniList, Kitsu y MyAnimeList, traducidas al español, por volumen 1-10.">
 <meta name="theme-color" content="#1a73e8">
@@ -25,6 +25,7 @@
 </header>
 <div class="layout">
 <aside class="drawer" id="drawer">
+  <div class="drawer-handle" id="drawerHandle"></div>
   <nav class="tabs">
     <button class="tab on" data-t="info"><i class="m">edit_note</i>Info</button>
     <button class="tab" data-t="style"><i class="m">palette</i>Estilo</button>
@@ -121,19 +122,23 @@
     <div class="grow"></div>
     <button class="chip" id="dragBtn"><i class="m">open_with</i>Mover</button>
   </div>
-  <div class="stage" id="stage"><div id="wrap">
-    <div class="card" id="card">
-      <div class="bg" id="bg"></div><div class="ov" id="ov"></div><div class="gr"></div>
-      <div class="dg" id="l-vol" data-l="vol"><div class="badge" id="dVol"></div></div>
-      <div class="dg" id="l-status" data-l="status"><div class="badge" id="dStatus"></div></div>
-      <div class="stack">
-      <div class="dg" id="l-genres" data-l="genres"><div class="gen" id="dGen"></div></div>
-      <div class="dg" id="l-title" data-l="title"><h2 id="dTitle"></h2></div>
-      <div class="dg" id="l-synopsis" data-l="synopsis"><p id="dSyn"></p></div>
-      <div class="dg" id="l-tags" data-l="tags"><div class="tags" id="dTags"></div></div>
+  <div class="stage" id="stage">
+    <div class="stage-sizer" id="stageSizer">
+      <div id="wrap">
+        <div class="card" id="card">
+          <div class="bg" id="bg"></div><div class="ov" id="ov"></div><div class="gr"></div>
+          <div class="dg" id="l-vol" data-l="vol"><div class="badge" id="dVol"></div></div>
+          <div class="dg" id="l-status" data-l="status"><div class="badge" id="dStatus"></div></div>
+          <div class="stack">
+            <div class="dg" id="l-genres" data-l="genres"><div class="gen" id="dGen"></div></div>
+            <div class="dg" id="l-title" data-l="title"><h2 id="dTitle"></h2></div>
+            <div class="dg" id="l-synopsis" data-l="synopsis"><p id="dSyn"></p></div>
+            <div class="dg" id="l-tags" data-l="tags"><div class="tags" id="dTags"></div></div>
+          </div>
+        </div>
       </div>
     </div>
-  </div></div>
+  </div>
   <div class="sb"><span id="sSize"></span><span id="sQ"></span><span class="grow"></span><span>Guardado automático</span></div>
 </main>
 </div>
