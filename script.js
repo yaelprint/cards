@@ -29,7 +29,7 @@ async function J(url,opt={},ms=20000){const c=new AbortController(),t=setTimeout
 const clean=s=>(s||'').replace(/<br\s*\/?>/gi,' ').replace(/<[^>]+>/g,'').replace(/\(Source:[^)]*\)/gi,'').replace(/\[Written by[^\]]*\]/gi,'').replace(/\s+/g,' ').trim();
 function short(s,n=260){if(s.length<=n)return s;const c=s.slice(0,n),i=Math.max(c.lastIndexOf('. '),c.lastIndexOf('! '),c.lastIndexOf('? '));return i>n*.45?c.slice(0,i+1):c.replace(/\s\S*$/,'')+'…'}
 const normSt=s=>{s=(s||'').toLowerCase();return/releas|publish|current|ongoing/.test(s)?'EN EMISIÓN':/finish|complet/.test(s)?'COMPLETADO':/hiatus/.test(s)?'PAUSA':/cancel|discontin/.test(s)?'CANCELADO':/not_yet|upcoming|tba/.test(s)?'PRÓXIMAMENTE':''};
-async function tr(t){ // traducción: Google (gtx) → MyMemory → original
+async function tr(t){
   if(!t)return t;const parts=t.match(/[^.!?]+[.!?]*\s*/g)||[t],ch=[];let cur='';
   parts.forEach(p=>{if((cur+p).length>400){if(cur)ch.push(cur);cur=p}else cur+=p});if(cur)ch.push(cur);
   let out='';
@@ -54,7 +54,9 @@ async function useItem(it,fill=true){
       const g=(await gEs((it.genres||[]).slice(0,5)));if(g.length){S.genres=g.join(', ');S.tags=g.slice(0,3).map(x=>'#'+slug(x)).filter(x=>x.length>1).join(' ')+' #manhwa'}
       if(it.desc)S.synopsis=short(await tr(short(it.desc,650)),290);
       S.status=normSt(it.status);}
-    sync();render();save();toast('Listo: '+it.title,'success')}
+    sync();render();save();toast('Listo: '+it.title,'success');
+    closeDrawerIfMobile();
+  }
   catch(e){toast('Error: '+e.message,'error')}finally{idle()}}
 
 /* ---------- render ---------- */
@@ -71,16 +73,63 @@ function render(){
   c.classList.toggle('grid',S.grid);c.classList.toggle('drag',S.drag);$('#dragBtn').classList.toggle('on',S.drag);
   $('#ov').style.background=`${pr[0]},linear-gradient(${S.ocol}26,${S.ocol}26)`;
   const bg=$('#bg');bg.style.backgroundImage=S.image?`url("${S.image}")`:pr[1];bg.style.filter=S.image?filt():'none';
-  const [w,h]=RATIOS[S.ratio]||RATIOS['2:3'];c.style.width=w+'px';c.style.height=h+'px';
-  $('#sSize').textContent=`${w}×${h}`;$('#sQ').textContent=S.quality+'x · '+S.format.toUpperCase();
+  $('#sQ').textContent=S.quality+'x · '+S.format.toUpperCase();
   ['status','vol','genres','title','synopsis','tags'].forEach(l=>{const e=$('#l-'+l),p=S.pos[l];if(p){e.style.position='absolute';e.style.left=p.x+'%';e.style.top=p.y+'%';e.style.right=e.style.bottom='auto';e.style.width=p.w+'%'}else e.style.cssText=''});
   $$('[data-o]').forEach(s=>s.textContent=S[s.dataset.o]+(s.dataset.u||''));
   document.documentElement.dataset.theme=S.theme;$('#themeBtn .m').textContent=S.theme==='light'?'dark_mode':'light_mode';
   $$('.pb').forEach(b=>b.classList.toggle('on',b.dataset.p===S.preset));$$('.rb').forEach(b=>b.classList.toggle('on',b.dataset.r===S.ratio));
+  applyZoom();
 }
 function sync(){$$('[data-k]').forEach(el=>{const v=S[el.dataset.k];if(el.type==='checkbox')el.checked=!!v;else el.value=v})}
 let st_;const save=()=>{clearTimeout(st_);st_=setTimeout(()=>{try{const o={...S};if(o.image.length>9e5)o.image='';localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}},700)};
 $$('[data-k]').forEach(el=>{const f=()=>{const k=el.dataset.k;S[k]=el.type==='checkbox'?el.checked:(el.type==='range'||el.type==='number'||el.dataset.n!==undefined)?+el.value:el.value;render();save()};el.oninput=el.onchange=f});
+
+/* ---------- zoom / fit ---------- */
+let Z=1;
+function applyZoom(){
+  const [w,h]=RATIOS[S.ratio]||RATIOS['2:3'];
+  const card=$('#card'),wrap=$('#wrap'),sizer=$('#stageSizer');
+  if(!sizer||!wrap||!card) return;
+  card.style.width=w+'px';
+  card.style.height=h+'px';
+  wrap.style.transformOrigin='top left';
+  wrap.style.transform=`scale(${Z})`;
+  wrap.style.width=w+'px';
+  wrap.style.height=h+'px';
+  sizer.style.width=(w*Z)+'px';
+  sizer.style.height=(h*Z)+'px';
+  $('#sSize').textContent=`${w}×${h}`;
+  $('#zl').textContent=Math.round(Z*100)+'%';
+}
+function setZ(z){ Z=Math.max(.15,Math.min(2.5,z)); applyZoom(); }
+function fit(){
+  const s=$('#stage');
+  const [w,h]=RATIOS[S.ratio]||RATIOS['2:3'];
+  const isMobile=innerWidth<=900;
+  const drawerOpen=$('#drawer').classList.contains('open');
+  const sRect=s.getBoundingClientRect();
+  let availH=sRect.height;
+  if(isMobile&&drawerOpen){
+    const dRect=$('#drawer').getBoundingClientRect();
+    availH=dRect.top-sRect.top;
+  }
+  const pad=isMobile?24:40;
+  setZ(Math.min((sRect.width-pad)/w,(availH-pad)/h,1.4));
+}
+$('#zi').onclick=()=>setZ(Z+.1);
+$('#zo').onclick=()=>setZ(Z-.1);
+$('#zf').onclick=fit;
+let rt;
+addEventListener('resize',()=>{
+  clearTimeout(rt);
+  rt=setTimeout(()=>{
+    fit();
+    const d=$('#drawer');
+    if(innerWidth>900) d.classList.remove('open');
+    else d.classList.remove('closed');
+  },150);
+});
+addEventListener('orientationchange',()=>setTimeout(fit,250));
 
 /* ---------- UI ---------- */
 $$('.fs').forEach(s=>FN.forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=n;o.style.fontFamily=`'${n}'`;s.append(o)}));
@@ -89,17 +138,39 @@ Object.entries(RATIOS).forEach(([k,[w,h]])=>{const b=document.createElement('but
 $$('.tab').forEach(t=>t.onclick=()=>{$$('.tab').forEach(x=>x.classList.toggle('on',x===t));$$('.pn').forEach(p=>p.classList.toggle('on',p.dataset.p===t.dataset.t))});
 let prov='anilist';
 $$('.st').forEach(t=>t.onclick=()=>{$$('.st').forEach(x=>x.classList.toggle('on',x===t));const s=t.dataset.s;if(P[s])prov=s;const k=P[s]?'search':s;$$('.sp2').forEach(p=>p.classList.toggle('on',p.dataset.k2===k))});
-$('#menu').onclick=()=>{$('#drawer').classList.toggle('closed');setTimeout(fit,320)};
+
+const closeDrawerIfMobile=()=>{
+  if(innerWidth<=900){
+    $('#drawer').classList.remove('open');
+    setTimeout(fit,320);
+  }
+};
+
+$('#menu').onclick=()=>{
+  const d=$('#drawer');
+  if(innerWidth>900){d.classList.toggle('closed');setTimeout(fit,320)}
+  else{d.classList.toggle('open');setTimeout(fit,320)}
+};
+const dh=$('#drawerHandle');
+if(dh) dh.onclick=()=>{$('#drawer').classList.remove('open');setTimeout(fit,320)};
+$('.canvas').addEventListener('click',()=>$('#drawer').classList.remove('open'));
 $('#themeBtn').onclick=()=>{S.theme=S.theme==='light'?'dark':'light';render();save()};
 $('#resetBtn').onclick=()=>{if(!confirm('¿Reiniciar todos los cambios?'))return;S={...DEF,pos:{}};localStorage.removeItem(KEY);sync();render();fit()};
-$('#imgFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{S.image=r.result;render();save();toast('Imagen cargada','success')};r.readAsDataURL(f)};
-$('#urlBtn').onclick=async()=>{const u=$('#imgUrl').value.trim();if(!u)return toast('Pega una URL válida','error');busy('Cargando imagen…');await setImage(u);idle();toast('Imagen aplicada','success')};
+$('#imgFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{S.image=r.result;render();save();toast('Imagen cargada','success');closeDrawerIfMobile()};r.readAsDataURL(f)};
+$('#urlBtn').onclick=async()=>{const u=$('#imgUrl').value.trim();if(!u)return toast('Pega una URL válida','error');busy('Cargando imagen…');await setImage(u);idle();toast('Imagen aplicada','success');closeDrawerIfMobile()};
 
-async function search(){const q=$('#sq').value.trim();if(!q)return;const R=$('#res');R.innerHTML='<p class="hint">Buscando…</p>';
-  try{const r=await P[prov](q);if(!r.length){R.innerHTML='<p class="hint">Sin resultados. Prueba otra fuente.</p>';return}
-    R.innerHTML='';r.forEach(it=>{const d=document.createElement('div'),im=new Image(),t=document.createElement('div');d.className='rs';im.loading='lazy';im.alt='';im.src=it.image;t.textContent=it.title;d.append(im,t);d.onclick=()=>useItem(it,$('#fillData').checked);R.append(d)})}
-  catch(e){R.innerHTML='<p class="hint" style="color:#ea4335">No se pudo buscar ('+e.message+'). Prueba otra fuente.</p>'}}
-$('#sBtn').onclick=search;$('#sq').onkeydown=e=>{if(e.key==='Enter')search()};
+async function search(){
+  const q=$('#sq').value.trim();
+  if(!q)return;
+  const R=$('#res');R.innerHTML='<p class="hint">Buscando…</p>';
+  try{
+    const r=await P[prov](q);
+    if(!r.length){R.innerHTML='<p class="hint">Sin resultados. Prueba otra fuente.</p>';return}
+    R.innerHTML='';r.forEach(it=>{const d=document.createElement('div'),im=new Image(),t=document.createElement('div');d.className='rs';im.loading='lazy';im.alt='';im.src=it.image;t.textContent=it.title;d.append(im,t);d.onclick=()=>useItem(it,$('#fillData').checked);R.append(d)});
+  }catch(e){R.innerHTML='<p class="hint" style="color:#ea4335">No se pudo buscar ('+e.message+'). Prueba otra fuente.</p>'}
+}
+$('#sBtn').onclick=search;
+$('#sq').onkeydown=e=>{if(e.key==='Enter'){e.target.blur();search()}};
 
 /* ---------- IA ---------- */
 async function ask(p){
@@ -109,30 +180,50 @@ const pick=(a,n)=>[...a].sort(()=>Math.random()-.5).slice(0,n);
 const QUOTES=['Mil años no bastan para borrar mi nombre.','Si el mundo me niega, lo reescribiré.','No volví para sobrevivir, volví para gobernar.','Cada derrota fue una lección que aún no cobré.','Que tiemblen los cielos: he despertado.'];
 let off=false;const T=async(p,fb)=>{try{return await ask(p)}catch(e){off=true;return fb()}};
 const hex=h=>{const a=.8*Math.min(.55,1-.55),f=n=>{const k=(n+h/30)%12;return Math.round(255*(.55-a*Math.max(-1,Math.min(k-3,9-k,1))))};return'#'+[f(0),f(8),f(4)].map(x=>x.toString(16).padStart(2,'0')).join('')};
-async function aiDo(a){const t=S.title,g=S.genres;
+async function aiDo(a){
+  const t=S.title,g=S.genres;
   if(a==='genres'){const r=await T(`Genera 4-5 géneros cortos separados por coma para un manhwa titulado "${t}". Solo los géneros, sin explicación. Ejemplo: Acción, Fantasía, Reencarnación`,()=>pick(['Acción','Aventura','Fantasía','Drama','Sobrenatural','Romance','Misterio','Terror','Comedia','Ciencia ficción'],4).join(', '));S.genres=r.split('\n')[0].replace(/^[^:]{0,25}:\s*/,'').replace(/\.$/,'').trim()}
   else if(a==='synopsis'){const r=await T(`Escribe una sinopsis épica en español, máximo 260 caracteres, para un manhwa titulado "${t}" con géneros: ${g}. Solo la sinopsis, sin comillas.`,()=>`${t} sigue a un protagonista que, tras un giro del destino, debe enfrentar ${pick(['un poder oculto','una antigua profecía','un enemigo imposible','un sistema misterioso'],1)[0]} para proteger lo que más ama. Cada paso lo acerca a una verdad peligrosa.`);S.synopsis=short(r.replace(/^["']|["']$/g,''),290)}
   else if(a==='tags'){const r=await T(`Genera 4 hashtags cortos en español para un manhwa titulado "${t}" con géneros: ${g}. Formato: #tag1 #tag2. Solo los tags.`,()=>g.split(',').slice(0,3).map(x=>'#'+slug(x)).join(' ')+' #manhwa');S.tags=(r.match(/#[^\s#]+/g)||['#manhwa']).slice(0,5).join(' ')}
   else if(a==='palette'){let h=0;for(const c of g+t)h=(h*31+c.charCodeAt(0))%360;S.gcol=hex(h);S.tcol=S.preset==='minimal'?'#111111':'#ffffff';S.ocol=hex((h+180)%360)}
   else if(a==='prompt'){const r=await T(`Write an English prompt (max 200 chars) to generate an epic manhwa cover illustration for: title "${t}", genres ${g}. Only the prompt.`,()=>`Epic manhwa cover art, ${g}, ${t}, dramatic lighting, highly detailed digital illustration, cinematic composition, vertical poster`);$('#aiPrompt').value=r.replace(/^["']|["']$/g,'')}
-  else if(a==='quote'){const r=await T(`Escribe UNA frase épica corta (máx 80 caracteres) estilo manhwa para el protagonista de "${t}". Solo la frase.`,()=>pick(QUOTES,1)[0]);toast('💬 '+r.replace(/^["']|["']$/g,''),'info',7000)}}
+  else if(a==='quote'){const r=await T(`Escribe UNA frase épica corta (máx 80 caracteres) estilo manhwa para el protagonista de "${t}". Solo la frase.`,()=>pick(QUOTES,1)[0]);toast('💬 '+r.replace(/^["']|["']$/g,''),'info',7000)}
+}
 $$('[data-ai]').forEach(b=>b.onclick=async()=>{off=false;busy('IA trabajando…');try{await aiDo(b.dataset.ai);sync();render();save();if(off)toast('IA en línea no disponible: usé el generador local','info');else if(b.dataset.ai!=='quote')toast('Listo','success')}catch(e){toast('Error: '+e.message,'error')}finally{idle()}});
 $('#fillAll').onclick=async()=>{busy('Buscando datos reales…');off=false;try{let r=[];try{r=await P.anilist(S.title)}catch(e){}if(!r.length)try{r=await P.kitsu(S.title)}catch(e){}
   if(r.length){idle();await useItem(r[0],true)}else{for(const a of ['genres','synopsis','tags','prompt'])await aiDo(a);sync();render();save();toast(off?'Sin coincidencias; usé el generador local':'Completado con IA','success')}}catch(e){toast('Error: '+e.message,'error')}finally{idle()}};
 $('#aiSug').onclick=()=>{$('#aiPrompt').value=`Epic manhwa cover art, ${S.genres}, ${S.title}, dramatic lighting, highly detailed digital illustration, cinematic composition, vertical poster`;toast('Prompt creado','success')};
 $('#aiImg').onclick=async()=>{const p=$('#aiPrompt').value.trim()||`${S.title} ${S.genres} epic manhwa cover art, highly detailed`;busy('Generando portada… (10-40 s)');
-  await setImage(`https://image.pollinations.ai/prompt/${encodeURIComponent(p)}?width=832&height=1248&model=flux&nologo=true&seed=${Math.floor(Math.random()*1e6)}`,70000);idle();toast('Portada generada','success')};
+  await setImage(`https://image.pollinations.ai/prompt/${encodeURIComponent(p)}?width=832&height=1248&model=flux&nologo=true&seed=${Math.floor(Math.random()*1e6)}`,70000);idle();toast('Portada generada','success');closeDrawerIfMobile()};
 
 /* ---------- exportar ---------- */
 function bake(){return new Promise(ok=>{const im=new Image();if(!S.image.startsWith('data:'))im.crossOrigin='anonymous';im.onload=()=>{const [w,h]=RATIOS[S.ratio],k=2,c=document.createElement('canvas');c.width=w*k;c.height=h*k;const x=c.getContext('2d');x.filter=filt();const r=Math.max(c.width/im.width,c.height/im.height),dw=im.width*r,dh=im.height*r;x.drawImage(im,(c.width-dw)/2,(c.height-dh)/2,dw,dh);try{ok(c.toDataURL('image/jpeg',.95))}catch(e){ok(null)}};im.onerror=()=>ok(null);im.src=S.image})}
 async function shot(scale){
-  const c=$('#card'),w=$('#wrap'),bg=$('#bg'),t0=c.style.transform,t1=w.style.transform,cl=c.className,bi=bg.style.backgroundImage,bf=bg.style.filter;
-  c.style.transform=w.style.transform='none';c.classList.remove('tilting','drag','grid');
-  try{await Promise.all([`${FW[S.font]} 20px "${S.font}"`,`400 14px "${S.bfont}"`].map(f=>document.fonts.load(f).catch(()=>{})));
+  const c=$('#card'),w=$('#wrap'),bg=$('#bg'),sizer=$('#stageSizer');
+  const t0=w.style.transform,t1=c.style.transform,cl=c.className,
+        bi=bg.style.backgroundImage,bf=bg.style.filter,
+        sw=sizer?sizer.style.width:'',sh=sizer?sizer.style.height:'',
+        wt=w.style.transition;
+  w.style.transition='none';
+  w.style.transform='none';
+  c.style.transform='none';
+  c.classList.remove('tilting','drag','grid');
+  try{
+    await Promise.all([`${FW[S.font]} 20px "${S.font}"`,`400 14px "${S.bfont}"`].map(f=>document.fonts.load(f).catch(()=>{})));
     if(S.image&&!S.image.startsWith('data:'))S.image=await toData(S.image,15000);
     if(S.image){const b=await bake();if(!b)throw new Error('no se pudo incrustar la portada (CORS)');bg.style.backgroundImage=`url("${b}")`;bg.style.filter='none'}
-    await sleep(120);return await html2canvas(c,{scale,useCORS:true,backgroundColor:null,logging:false,imageTimeout:20000})}
-  finally{c.style.transform=t0;w.style.transform=t1;c.className=cl;bg.style.backgroundImage=bi;bg.style.filter=bf}}
+    await sleep(120);
+    return await html2canvas(c,{scale,useCORS:true,backgroundColor:null,logging:false,imageTimeout:20000});
+  }finally{
+    w.style.transition=wt;
+    w.style.transform=t0;
+    c.style.transform=t1;
+    c.className=cl;
+    bg.style.backgroundImage=bi;
+    bg.style.filter=bf;
+    if(sizer){sizer.style.width=sw;sizer.style.height=sh}
+  }
+}
 const mime=()=>S.format==='jpeg'?'image/jpeg':'image/png',ext=()=>S.format==='jpeg'?'jpg':'png';
 const save2=(href,name)=>{const a=document.createElement('a');a.href=href;a.download=name;a.click()};
 async function dl(){busy('Renderizando card…');try{const c=await shot(S.quality);save2(c.toDataURL(mime(),.92),`${slug(S.title)||'manhwa'}${S.vol?'-vol'+S.vol:''}-${S.quality}x.${ext()}`);toast('¡Card descargada!','success')}catch(e){toast('Error al exportar: '+e.message+'. Si usas una URL externa, prueba subir la imagen.','error',6000)}finally{idle()}}
@@ -155,22 +246,33 @@ $('#zipBtn').onclick=async()=>{if(!window.JSZip)return toast('JSZip no cargó; r
     busy('Comprimiendo…');const blob=await z.generateAsync({type:'blob'});save2(URL.createObjectURL(blob),`${slug(S.title)}-volumenes.zip`);toast('ZIP descargado','success')}
   catch(e){toast('Error: '+e.message,'error')}finally{S.vol=keep;sync();render();idle()}};
 
-/* ---------- mover / zoom / 3D ---------- */
+/* ---------- mover / 3D ---------- */
 $('#dragBtn').onclick=()=>{S.drag=!S.drag;sync();render();save()};
 $('#resetPos').onclick=()=>{S.pos={};render();save()};
-$$('.dg').forEach(el=>{let on=0,sx,sy,x0,y0;const card=$('#card'),l=el.dataset.l;
-  el.onpointerdown=e=>{if(!S.drag)return;e.preventDefault();el.setPointerCapture(e.pointerId);const cr=card.getBoundingClientRect(),r=el.getBoundingClientRect();
+$$('.dg').forEach(el=>{
+  let on=0,sx,sy,x0,y0;
+  const card=$('#card'),l=el.dataset.l;
+  el.onpointerdown=e=>{
+    if(!S.drag)return;
+    e.preventDefault();
+    el.setPointerCapture(e.pointerId);
+    const cr=card.getBoundingClientRect(),r=el.getBoundingClientRect();
     if(!S.pos[l]){S.pos[l]={x:(r.left-cr.left)/cr.width*100,y:(r.top-cr.top)/cr.height*100,w:r.width/cr.width*100};render()}
-    on=1;sx=e.clientX;sy=e.clientY;x0=S.pos[l].x;y0=S.pos[l].y};
-  el.onpointermove=e=>{if(!on)return;const cr=card.getBoundingClientRect();S.pos[l].x=Math.max(-5,Math.min(105,x0+(e.clientX-sx)/cr.width*100));S.pos[l].y=Math.max(-5,Math.min(105,y0+(e.clientY-sy)/cr.height*100));render()};
-  el.onpointerup=()=>{on=0;save()}});
+    on=1;sx=e.clientX;sy=e.clientY;x0=S.pos[l].x;y0=S.pos[l].y;
+  };
+  el.onpointermove=e=>{
+    if(!on)return;
+    const cr=card.getBoundingClientRect();
+    S.pos[l].x=Math.max(-5,Math.min(105,x0+(e.clientX-sx)/cr.width*100));
+    S.pos[l].y=Math.max(-5,Math.min(105,y0+(e.clientY-sy)/cr.height*100));
+    render()
+  };
+  el.onpointerup=()=>{on=0;save()};
+  el.onpointercancel=()=>{on=0;save()};
+});
 const card=$('#card');
 card.onmousemove=e=>{if(!S.tilt||S.drag)return;const r=card.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;card.classList.add('tilting');card.style.transform=`perspective(1400px) rotateX(${-y*10}deg) rotateY(${x*10}deg) scale(1.02)`};
 card.onmouseleave=()=>{card.classList.remove('tilting');card.style.transform=''};
-let Z=1;const setZ=z=>{Z=Math.max(.3,Math.min(2,z));$('#wrap').style.transform=`scale(${Z})`;$('#zl').textContent=Math.round(Z*100)+'%'};
-function fit(){const s=$('#stage'),[w,h]=RATIOS[S.ratio];setZ(Math.min((s.clientWidth-40)/w,(s.clientHeight-40)/h,1.4))}
-$('#zi').onclick=()=>setZ(Z+.1);$('#zo').onclick=()=>setZ(Z-.1);$('#zf').onclick=fit;
-let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(fit,150)});
 
 /* ---------- inicio ---------- */
 try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&typeof d==='object')S={...DEF,...d,pos:d.pos||{}}}catch(e){}
