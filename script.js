@@ -89,8 +89,7 @@ Object.entries(RATIOS).forEach(([k,[w,h]])=>{const b=document.createElement('but
 $$('.tab').forEach(t=>t.onclick=()=>{$$('.tab').forEach(x=>x.classList.toggle('on',x===t));$$('.pn').forEach(p=>p.classList.toggle('on',p.dataset.p===t.dataset.t))});
 let prov='anilist';
 $$('.st').forEach(t=>t.onclick=()=>{$$('.st').forEach(x=>x.classList.toggle('on',x===t));const s=t.dataset.s;if(P[s])prov=s;const k=P[s]?'search':s;$$('.sp2').forEach(p=>p.classList.toggle('on',p.dataset.k2===k))});
-$('#menu').onclick=()=>{const d=$('#drawer');if(innerWidth>900){d.classList.toggle('closed');setTimeout(fit,300)}else d.classList.toggle('open')};
-$('.canvas').addEventListener('click',()=>$('#drawer').classList.remove('open'));
+$('#menu').onclick=()=>{$('#drawer').classList.toggle('closed');setTimeout(fit,320)};
 $('#themeBtn').onclick=()=>{S.theme=S.theme==='light'?'dark':'light';render();save()};
 $('#resetBtn').onclick=()=>{if(!confirm('¿Reiniciar todos los cambios?'))return;S={...DEF,pos:{}};localStorage.removeItem(KEY);sync();render();fit()};
 $('#imgFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{S.image=r.result;render();save();toast('Imagen cargada','success')};r.readAsDataURL(f)};
