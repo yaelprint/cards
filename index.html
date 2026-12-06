@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Manhwa Studio Pro — Creador de cards</title>
-<meta name="description" content="Crea cards de manhwa con portadas de AniList, Kitsu y MyAnimeList, traducidas al español, por volumen 1-10.">
+<title>Página pitera — Creador de cards</title>
+<meta name="description" content="Crea cards de manhwa con portadas de varias fuentes, calificaciones y marcas de agua, traducidas al español.">
 <meta name="theme-color" content="#6750A4">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📖</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33,6 +33,7 @@
   <button class="tab" data-t="image"><i class="m">image</i><span>Imagen</span></button>
   <h4>Diseño</h4>
   <button class="tab" data-t="style"><i class="m">palette</i><span>Estilo</span></button>
+  <button class="tab" data-t="wm"><i class="m">branding_watermark</i><span>Marca de agua</span></button>
   <button class="tab" data-t="layers"><i class="m">open_with</i><span>Mover</span></button>
   <h4>Inteligente</h4>
   <button class="tab" data-t="auto"><i class="m">dynamic_feed</i><span>Cards automáticas</span></button>
@@ -46,9 +47,11 @@
       <div class="f"><label>Título</label><input type="text" data-k="title" maxlength="100"></div>
       <div class="f"><label>Géneros (separados por coma)</label><input type="text" data-k="genres" maxlength="200"></div>
       <div class="f"><label>Sinopsis</label><textarea data-k="synopsis" maxlength="320"></textarea></div>
-      <div class="f"><label>Tags</label><input type="text" data-k="tags" maxlength="200"></div>
+      <div class="f"><label>Tags (con o sin #)</label><input type="text" data-k="tags" maxlength="200" placeholder="#accion #venganza"></div>
       <div class="f"><label>Estado</label><select data-k="status"><option value="">Sin estado</option><option>EN EMISIÓN</option><option>COMPLETADO</option><option>PAUSA</option><option>CANCELADO</option><option>PRÓXIMAMENTE</option></select></div>
-      <div class="f"><label>Firma / marca de agua</label><input type="text" data-k="mark" maxlength="40" placeholder="@tu_canal"></div>
+      <div class="sl"><label>Calificación</label><input type="range" data-k="rating" min="0" max="10" step="0.1"><span data-o="rating" data-u="/10"></span></div>
+      <p class="hint2">0 = sin calificación. Se rellena sola al elegir una portada.</p>
+      <div class="f"><label>Estilo de calificación</label><select data-k="rmode"><option value="stars">Estrellas + número</option><option value="badge">Insignia dorada</option></select></div>
       <div class="f"><label>Volumen (0 = sin insignia)</label><input type="number" data-k="vol" min="0" max="99"></div>
     </section>
     <section class="pn" data-p="style">
@@ -70,11 +73,30 @@
         <label class="tg"><input type="checkbox" data-k="tilt"><i></i>Efecto 3D con el mouse</label>
         <label class="tg"><input type="checkbox" data-k="grid"><i></i>Grid de referencia</label></div>
     </section>
+    <section class="pn" data-p="wm">
+      <div class="hero"><i class="m" style="font-size:30px;color:var(--p)">branding_watermark</i><div><b>Marca de agua</b>Texto, logo o ambos. Aparece en la descarga.</div></div>
+      <div class="f"><label>Texto</label><input type="text" data-k="mark" maxlength="40" placeholder="@tu_canal"></div>
+      <div class="f"><label>Posición</label><select data-k="wmpos">
+        <option value="tl">Arriba izquierda</option><option value="tr">Arriba derecha</option>
+        <option value="bl">Abajo izquierda</option><option value="br">Abajo derecha</option>
+        <option value="center">Centro</option><option value="diag">Diagonal</option><option value="tile">Mosaico (repetida)</option></select></div>
+      <div class="sl"><label>Tamaño</label><input type="range" data-k="wmsize" min="8" max="48"><span data-o="wmsize" data-u="px"></span></div>
+      <div class="sl"><label>Opacidad</label><input type="range" data-k="wmop" min="5" max="100"><span data-o="wmop" data-u="%"></span></div>
+      <div class="f"><label>Color del texto</label><div class="cols"><div><small>Color</small><input type="color" data-k="wmcol"></div></div></div>
+      <div class="f"><label>Logo (imagen)</label>
+        <label class="up" for="wmFile"><i class="m" style="font-size:28px;color:var(--p)">add_photo_alternate</i>Subir logo<small>PNG con fondo transparente</small></label>
+        <input type="file" id="wmFile" accept="image/*" hidden>
+        <button class="tonal w" id="wmClear"><i class="m">delete</i>Quitar logo</button></div>
+    </section>
     <section class="pn" data-p="image">
       <div class="f"><label>Fuente de imagen</label><div class="st3">
         <button class="st on" data-s="anilist"><i class="m">search</i>AniList</button>
         <button class="st" data-s="kitsu"><i class="m">search</i>Kitsu</button>
         <button class="st" data-s="mal"><i class="m">search</i>MyAnimeList</button>
+        <button class="st" data-s="mangadex"><i class="m">search</i>MangaDex</button>
+        <button class="st" data-s="mangaupdates"><i class="m">search</i>MangaUpdates</button>
+        <button class="st" data-s="shikimori"><i class="m">search</i>Shikimori</button>
+        <button class="st" data-s="wiki"><i class="m">search</i>Wikipedia</button>
         <button class="st" data-s="ai"><i class="m">auto_awesome</i>IA</button>
         <button class="st" data-s="url"><i class="m">link</i>URL</button>
         <button class="st" data-s="file"><i class="m">upload</i>Subir</button></div></div>
@@ -96,12 +118,15 @@
         <div class="sl"><label>Blur</label><input type="range" data-k="blur" min="0" max="10"><span data-o="blur" data-u="px"></span></div></div>
     </section>
     <section class="pn" data-p="auto">
-      <div class="hero"><i class="m" style="font-size:30px;color:var(--p)">dynamic_feed</i><div><b>Cards automáticas</b>Busca la obra, traduce todo al español y crea una card por volumen.</div></div>
+      <div class="hero"><i class="m" style="font-size:30px;color:var(--p)">dynamic_feed</i><div><b>Cards automáticas</b>Busca la obra, traduce todo al español, añade la calificación y guarda la card en la galería.</div></div>
       <div class="f"><label>Obra</label><input type="text" id="autoQ" placeholder="Ej: Solo Leveling"></div>
-      <div class="f"><label>Fuente</label><select id="autoProv"><option value="anilist">AniList</option><option value="kitsu">Kitsu</option><option value="mal">MyAnimeList</option></select></div>
-      <div class="sl"><label>Volúmenes</label><input type="range" id="autoN" min="1" max="10" value="5"><span id="autoNv">5</span></div>
-      <button class="fill w" id="autoGo"><i class="m">bolt</i>Buscar y generar cards</button>
+      <div class="f"><label>Fuente</label><select id="autoProv">
+        <option value="anilist">AniList</option><option value="kitsu">Kitsu</option><option value="mal">MyAnimeList</option>
+        <option value="mangadex">MangaDex</option><option value="mangaupdates">MangaUpdates</option>
+        <option value="shikimori">Shikimori</option><option value="wiki">Wikipedia</option></select></div>
+      <button class="fill w" id="autoGo"><i class="m">bolt</i>Buscar y generar card</button>
       <div class="gal" id="gal"></div>
+      <button class="tonal w" id="delPrev" style="display:none"><i class="m">delete</i>Eliminar la card anterior</button>
       <button class="tonal w" id="zipBtn" style="display:none"><i class="m">folder_zip</i>Descargar todas (ZIP)</button>
     </section>
     <section class="pn" data-p="ai">
@@ -148,12 +173,13 @@
       <div class="dg" id="l-vol" data-l="vol"><div class="badge" id="dVol"></div></div>
       <div class="dg" id="l-status" data-l="status"><div class="badge" id="dStatus"></div></div>
       <div class="stack">
+      <div class="dg" id="l-rating" data-l="rating"><div class="rate" id="dRate"></div></div>
       <div class="dg" id="l-genres" data-l="genres"><div class="gen" id="dGen"></div></div>
       <div class="dg" id="l-title" data-l="title"><h2 id="dTitle"></h2></div>
       <div class="dg" id="l-synopsis" data-l="synopsis"><p id="dSyn"></p></div>
       <div class="dg" id="l-tags" data-l="tags"><div class="tags" id="dTags"></div></div>
-      <div id="dMark"></div>
       </div>
+      <div class="wm br" id="wm"></div>
     </div>
   </div></div>
   <button class="fab" id="fab" aria-label="Descargar card" title="Descargar card"><i class="m">download</i><span>Descargar</span></button>
